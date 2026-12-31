@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 export const config = {
   token: process.env.DISCORD_TOKEN || '', clientId: process.env.DISCORD_CLIENT_ID || '',
   clientSecret: process.env.DISCORD_CLIENT_SECRET || '', guildId: process.env.GUILD_ID || '',
+  memberEvents: /^(true|1|yes)$/i.test(process.env.ENABLE_MEMBER_EVENTS||''),
   developers: new Set((process.env.DEVELOPER_IDS || '').split(',').map(x=>x.trim()).filter(Boolean)),
   publicUrl: (process.env.PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, ''),
   port: Number(process.env.PORT || 3000), dataDir: path.resolve(process.env.DATA_DIR || './data'),

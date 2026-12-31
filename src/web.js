@@ -21,7 +21,7 @@ export function createWeb(store,commerce,bot){
  const admin=async(req,res,next)=>{if(!req.session)return res.redirect('/login');if(!await bot.isDeveloper(req.session.user))return render(req,res,'Forbidden','<h1>Developer access required</h1>',403);next();};
  const csrf=(req,res,next)=>{if(!req.session||req.body.csrf!==req.session.csrf)return res.status(403).send('Invalid request token. Reload and try again.');next();};
  const redirect=(res,tab)=>res.redirect(303,'/admin?tab='+tab);
- app.get('/health',(req,res)=>res.json({status:bot.client.isReady()?'ready':'starting',version:'1.0.0',checkout:!!commerce.stripe}));
+ app.get('/health',(req,res)=>res.json({status:bot.client.isReady()?'ready':'starting',version:'1.1.0',checkout:!!commerce.stripe}));
  app.get('/',(req,res)=>render(req,res,'Marketplace',market(store,req.session)));
  app.get('/listing/:kind/:item',(req,res)=>{const p=req.params.kind==='bundle'?store.bundle(req.params.item):req.params.kind==='product'?store.product(req.params.item):null;if(!p?.active)return render(req,res,'Not found','<h1>Listing not found</h1>',404);return render(req,res,p.name,listing(store,p,req.params.kind,req.session));});
  const oauthLimit=rate(20,60000);
@@ -47,9 +47,10 @@ export function createWeb(store,commerce,bot){
  app.post('/account/download',logged,csrf,(req,res)=>res.redirect(303,'/download/'+store.download(req.session.user,req.body.release)));
  app.get('/download/:token',rate(100,60000),(req,res)=>{const r=store.resolveDownload(req.params.token);if(!r)return res.status(403).send('Download expired or access denied. Request a new link.');res.download(releasePath(r.stored),r.filename,{acceptRanges:false},e=>{if(e&&!res.headersSent)res.sendStatus(404);});});
  app.post('/api/license/validate',rate(150,60000),(req,res)=>{const {key,product,device,activate}=req.body||{};if(typeof product!=='string'||product.length>40)return res.status(400).json({valid:false});res.json(store.validateLicense(key,product,device,activate!==false));});
- app.get('/admin',admin,(req,res)=>{let tab=String(req.query.tab||'overview');if(!['overview','products','releases','bundles','discounts','customers','licenses','tickets','orders','audit'].includes(tab))tab='overview';return render(req,res,'Developer dashboard',adminPage(store,req.session,tab,req.query));});
- app.post('/admin/product',admin,csrf,(req,res)=>{store.saveProduct({...req.body,active:req.body.active==='on',license:req.body.license==='on'},req.session.user);redirect(res,'products');});
- app.post('/admin/bundle',admin,csrf,(req,res)=>{store.saveBundle({...req.body,active:req.body.active==='on'},req.session.user);redirect(res,'bundles');});
+ app.get('/admin',admin,(req,res)=>{let tab=String(req.query.tab||'overview');if(!['overview','products','releases','bundles','discounts','customers','licenses','tickets','orders','audit','settings'].includes(tab))tab='overview';return render(req,res,'Developer dashboard',adminPage(store,req.session,tab,req.query));});
+ app.post('/admin/welcome',admin,csrf,async(req,res)=>{await bot.setWelcome(await bot.guild(),req.body.channel,req.body.message,req.body.enabled==='on',req.session.user);redirect(res,'settings');});
+ app.post('/admin/product',admin,csrf,async(req,res)=>{store.saveProduct({...req.body,active:req.body.active==='on',license:req.body.license==='on'},req.session.user);await bot.refresh(['plugins','mods','bundles','developer-panel']);redirect(res,'products');});
+ app.post('/admin/bundle',admin,csrf,async(req,res)=>{store.saveBundle({...req.body,active:req.body.active==='on'},req.session.user);await bot.refresh(['bundles','developer-panel']);redirect(res,'bundles');});
  app.post('/admin/discount',admin,csrf,(req,res)=>{store.discount({...req.body,active:req.body.active==='on'},req.session.user);redirect(res,'discounts');});
  const upload=multer({storage:multer.diskStorage({destination:(req,file,cb)=>cb(null,path.join(config.dataDir,'releases')),filename:(req,file,cb)=>cb(null,random()+'.bin')}),limits:{fileSize:config.maxUpload,files:1,fields:4,fieldSize:10000}});
  app.post('/admin/release',admin,upload.single('file'),async(req,res)=>{

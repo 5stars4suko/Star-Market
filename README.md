@@ -1,7 +1,7 @@
-# Star Development — v1.0.0
+# Star Development — v1.1.0
 **Minecraft community and marketplace bot by 5stars4suko.**
 
-A single-server Discord bot and hosted storefront for your own Minecraft plugins and mods. This is the complete initial source release; all versions from 0.1.0 to 1.0.0 are consolidated into one project.
+A single-server Discord bot and hosted storefront for your own Minecraft plugins and mods. This release retains all v1.0.0 marketplace features and adds a professional server layout, branded Discord Components V2 panels, welcome configuration, staff roles and a custom panel publisher.
 
 ## Start here (Windows)
 1. Install Node.js 22.13+ (Node.js 22 LTS recommended).
@@ -16,8 +16,22 @@ A single-server Discord bot and hosted storefront for your own Minecraft plugins
    npm start
    ```
 6. Fill in required DISCORD_TOKEN, DISCORD_CLIENT_ID (Application ID), GUILD_ID, and optional DEVELOPER_IDS. A developer ID is a trusted Discord user ID, not a role ID. Never share .env, token, client secret, Stripe secret, or data directory.
-7. Once the console reports ready, run **/setup** as the server owner. The bot creates the categories, channels, roles, permissions and interactive panels. Run again to repair known bot-created channels and refresh posts. It doesn't delete unrelated channels. The Discord role Developer is for visibility/support; admin actions require server owner or explicitly configured developer user IDs. Slash admin commands also require Discord Administrator unless the command permission is customized.
+7. Once the console reports ready and reports registered slash commands, run **/setup** as the server owner. The bot creates the categories, channels, roles, permissions and interactive panels. Run again to repair known bot-created channels and refresh posts. It doesn't delete unrelated channels. The Discord role Developer is for visibility/support; admin actions require server owner or explicitly configured developer user IDs. Slash admin commands also require Discord Administrator unless the command permission is customized.
 8. Run **/devpanel** to open your control center.
+
+## Upgrade from v1.0.0
+Replace the source files in your existing repository and redeploy the **same Railway service** using the **same persistent /data volume** and environment variables. Do not recreate or delete the volume. Run /setup once after the bot is ready. The bot renames its tracked channels/categories, refreshes existing panels, adds missing channels and roles, and preserves their IDs, histories, products, orders, licenses and database records. Setup reapplies the bot's managed channel permission overwrites and may replace old panel messages if Discord refuses an in-place component upgrade; verify any intentionally customized managed-channel permissions afterward. Untracked channels are not deleted.
+
+## Welcome messages
+1. In the Discord Developer Portal, select the application > Bot > Privileged Gateway Intents and enable **Server Members Intent**.
+2. Add **ENABLE_MEMBER_EVENTS=true** in Railway and redeploy. Keep this false unless the Discord intent is enabled; otherwise Discord may reject login.
+3. Run /setup to create the default #welcome channel. Use **/welcome configure** and select any text channel; set your message and enable it. Alternatively use /devpanel > Community > Configure welcome or the dashboard Settings tab. The bot automatically assigns Community Member to new human members while member events are enabled.
+4. Use /welcome preview to preview privately, /welcome status to inspect configuration, and /welcome toggle to enable/disable. Existing member roles are not bulk-assigned.
+
+Available placeholders: {user}, {username}, {server}, {membercount}, {shop}, {support}, {rules}. Example: **Welcome {user} to {server}! You are member #{membercount}. Explore {shop} or get assistance in {support}.** The bot restricts allowed mentions to the new member; no mass pings.
+
+## Custom branded messages
+**/embed publish** creates a native rich Components V2 container with a header banner, custom Markdown title/body, optional secondary image, optional custom HTTPS header, optional hexadecimal accent color and an optional HTTPS link button. Also available via /devpanel > Community > Publish custom panel. Main marketplace and server panels use the bundled Star Development header and accent containers, with sections and interactive controls. The header is served from your PUBLIC_URL when it is HTTPS; otherwise it is uploaded with the Discord message. Keep your Railway service live so its banner URL stays accessible.
 
 ## Hosting (Railway or another Node host)
 - Upload the extracted source to a new private GitHub repository, excluding .env and data (the .gitignore already handles this).
@@ -57,7 +71,9 @@ Star Development uses Stripe Checkout with USD one-time purchases by default. No
 | /download | Select any published version of an entitled product |
 | /license create / status | Generate or inspect a license (key shown only once) |
 | /support | General, bug or purchase ticket |
-| /updates enabled:true/false | Opt in or out of owned-product release DMs |
+| /updates enabled:true/false | Opt in or out of free and owned-product release DMs |
+| /welcome configure / preview / status / toggle | Configure, preview and control welcome messages |
+| /embed publish | Create a custom branded rich message in a selected channel |
 | /review | Publish one review per product per customer |
 
 ### Publish example
@@ -65,7 +81,7 @@ Star Development uses Stripe Checkout with USD one-time purchases by default. No
 /product save slug:cosmic-gear name:Cosmic Gear kind:plugin price:9.99 description:Cosmic PvP gear system versions:1.21.11 license:true
 /release publish product:cosmic-gear version:1.0.0 notes:Initial release file:<your jar>
 ```
-Use price 0 for free products. Product slugs are stable unique identifiers; editing a slug creates a new listing. Product license keys are opt-in per listing. Release announcements land in #changelogs; customers who opt in with /updates receive DMs for their entitled products. A release version is unique within each product; keep a new version identifier for updates. No demo products are inserted automatically.
+Use price 0 for free products. Product slugs are stable unique identifiers; editing a slug creates a new listing. Product license keys are opt-in per listing. Release announcements land in #changelogs; members who opt in with /updates receive DMs for free and entitled products. A release version is unique within each product; keep a new version identifier for updates. No demo products are inserted automatically.
 
 ## Dashboard
 - Marketplace: public catalog with product art, descriptions, prices, versions, bundles and Stripe checkout.
@@ -86,18 +102,21 @@ Response: {"valid":true,"product":"cosmic-gear"} or {"valid":false}, possibly wi
 If activate is false, only an already registered device validates. Transport must be HTTPS. Define an outage policy in the Minecraft plugin (short grace, no destructive behavior). The bot does not patch existing JARs or add license checks automatically.
 
 ## Server layout
-INFORMATION: welcome, rules, announcements
-MARKETPLACE: plugins, mods, changelogs, reviews
-COMMUNITY: general, suggestions, showcases
-SUPPORT: support, bug-reports, purchase-help
-CUSTOMERS: customer-chat, premium-downloads (customer role)
-DEVELOPMENT: developer-panel, sales-logs, bot-logs (developer role)
-OPEN TICKETS: private dynamic ticket channels (owner, Support Team, Developer, bot)
-Closed tickets are kept for staff history; remove them manually according to your retention policy.
-Assign Support Team to trusted support staff. The Customer role is synced after grants, purchases and refunds; if a customer was outside the server during payment, an admin may grant access again or sync via /myproducts when they join.
+START HERE: start-here, welcome, rules, faq, roles, announcements
+MARKETPLACE: plugins, mods, bundles, release-notes, customer-reviews
+COMMUNITY: general, suggestions, showcase, Community Lounge (voice)
+SUPPORT: support-center, bug-reports, purchase-help
+CUSTOMER AREA: customer-lounge, my-downloads (Customer role)
+STAFF AREA: staff-chat, ticket-queue, Staff Lounge (voice; staff only)
+DEVELOPMENT: control-center, sales-log, activity-log (developer/owner only)
+SUPPORT TICKETS: private dynamic ticket channels
+
+Managed roles: Founder, Developer, Community Manager, Moderator, Support Team, Customer, Beta Tester, Contributor, Content Creator, Partner, Community Member, Release Notifications. Founder is assigned to the actual server owner, Developer to configured developer IDs, Customer to entitled customers, Community Member to new human members when member events are enabled, and Release Notifications when a member opts in. Other roles are manually assigned. Existing Customer/Developer/Support Team role IDs and assignments are preserved. Staff channel access is configured through role overwrites; no new role is granted native Administrator, Ban Members, or other dangerous global permissions automatically. Set any actual moderation permissions yourself for trusted staff.
+
+Support uses a structured ticket modal (product, subject, details). Staff can claim tickets; closure requires confirmation. Closed tickets remain for staff history and can be removed manually according to your retention policy.
 
 ## Release roadmap covered
 0.1.0 setup and permissions · 0.2.0 catalog · 0.3.0 release manager · 0.4.0 support tickets · 0.5.0 signed Stripe payment verification and manual access · 0.6.0 license keys and device limits · 0.7.0 customer analytics · 0.8.0 discounts and bundles · 0.9.0 dashboard and storefront · 1.0.0 consolidated release.
 
 ## Validate before public launch
-Run npm test and npm run check. Tests exercise the SQLite domain and dashboard HTML; syntax checks do not replace Discord/Stripe integration testing. Do a private-server dry run of /setup, two successive setup runs, product publishing, a free download, Stripe test checkout and full refund, license activation and revocation, ticket claim/close, and both developer and ordinary customer dashboard access. Verify all private channels using a non-admin test account. Live external integration requires your bot credentials and payment webhook.
+Run npm test and npm run check. Tests exercise the SQLite domain, dashboard HTML, welcome templates and raw Components V2 payloads. The optional Discord builder smoke test runs when discord.js is installed. Syntax and payload checks do not replace Discord/Stripe integration testing. Do a private-server dry run of /setup, two successive setup runs, product publishing, a free download, Stripe test checkout and full refund, license activation and revocation, ticket claim/close, and both developer and ordinary customer dashboard access. Verify all private channels using a non-admin test account. Live external integration requires your bot credentials and payment webhook.
