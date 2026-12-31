@@ -1,0 +1,11 @@
+{
+  "name": "star-development",
+  "version": "1.0.0",
+  "description": "Discord community, marketplace, releases, support and licenses for 5stars4suko",
+  "author": "5stars4suko",
+  "type": "module",
+  "private": true,
+  "engines": {"node": ">=22.13.0"},
+  "scripts": {"start": "node --env-file-if-exists=.env src/index.js", "test": "node --test", "check": "node --check src/index.js && node --check src/bot.js && node --check src/store.js && node --check src/web.js"},
+  "dependencies": {"discord.js": "^14.19.3", "express": "^5.1.0", "multer": "^2.0.2", "stripe": "^18.5.0"}
+}
